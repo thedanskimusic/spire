@@ -1,0 +1,102 @@
+import express from 'express';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+app.use(express.json());
+
+const logs = [];
+let clients = [];
+
+function parseEntries() {
+  try {
+    const filePath = path.join(__dirname, 'shared', 'entries.txt');
+    if (!fs.existsSync(filePath)) {
+      return [];
+    }
+    const content = fs.readFileSync(filePath, 'utf8');
+    const entries = [];
+    const blocks = content.split(/(?=Entry ID\s*:)/);
+    for (const block of blocks) {
+      if (!block.trim()) continue;
+      const entry = {};
+      const lines = block.split('\n');
+      for (const line of lines) {
+        const index = line.indexOf(':');
+        if (index !== -1) {
+          const key = line.substring(0, index).trim();
+          const value = line.substring(index + 1).trim();
+          if (key === 'Entry ID') entry.id = value;
+          if (key === 'SPIFFE ID') entry.spiffeId = value;
+          if (key === 'Parent ID') entry.parentId = value;
+          if (key === 'Selector') entry.selector = value;
+        }
+      }
+      if (entry.id && entry.spiffeId) {
+        entries.push(entry);
+      }
+    }
+    return entries;
+  } catch (err) {
+    console.error("Error parsing entries file:", err.message);
+    return [];
+  }
+}
+
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+app.get('/api/entries', (req, res) => {
+  res.json(parseEntries());
+});
+
+app.post('/api/log', (req, res) => {
+  const { service, event, data } = req.body;
+  const logEntry = {
+    timestamp: new Date().toISOString(),
+    service,
+    event,
+    data: data || {}
+  };
+  
+  logs.push(logEntry);
+  if (logs.length > 100) logs.shift();
+
+  console.log(`[LOG] ${logEntry.timestamp} [${service}] ${event}`, JSON.stringify(data));
+
+  clients.forEach(client => {
+    client.res.write(`data: ${JSON.stringify({ type: 'log', log: logEntry })}\n\n`);
+  });
+
+  res.sendStatus(200);
+});
+
+app.get('/api/events', (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+
+  const initialData = {
+    type: 'init',
+    entries: parseEntries(),
+    logs: logs
+  };
+  res.write(`data: ${JSON.stringify(initialData)}\n\n`);
+
+  const client = { id: Date.now(), res };
+  clients.push(client);
+
+  req.on('close', () => {
+    clients = clients.filter(c => c.id !== client.id);
+  });
+});
+
+const PORT = 3000;
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`[Dashboard] Web UI listening on http://localhost:${PORT}`);
+});

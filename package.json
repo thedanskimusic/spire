@@ -1,0 +1,9 @@
+{
+  "name": "spiffe-vibe-coding",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "express": "^4.19.0",
+    "spiffe": "^0.5.1"
+  }
+}

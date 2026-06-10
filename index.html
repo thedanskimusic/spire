@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SPIRE Node.js Zero Trust Sandbox Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0f111a;
+      --panel-bg: rgba(22, 28, 45, 0.4);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --color-primary: #58c4ff;
+      --color-secondary: #c259ff;
+      --color-success: #10b981;
+      --color-warning: #f59e0b;
+      --color-danger: #ef4444;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Outfit', sans-serif;
+      overflow-y: auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(88, 196, 255, 0.05) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(194, 89, 255, 0.05) 0%, transparent 40%);
+    }
+
+    /* Desktop Viewport Optimization */
+    @media (min-width: 1101px) {
+      body {
+        overflow: hidden;
+        height: 100vh;
+      }
+      .dashboard-container {
+        height: calc(100vh - 60px);
+        overflow: hidden;
+      }
+    }
+
+    header {
+      padding: 0.5rem 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 17, 26, 0.8);
+      backdrop-filter: blur(10px);
+      z-index: 100;
+      height: 60px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 50px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid var(--color-success);
+      color: var(--color-success);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+    }
+
+    .dashboard-container {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 1rem;
+      padding: 1rem;
+      flex: 1;
+    }
+
+    @media (max-width: 1100px) {
+      .dashboard-container {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+    }
+
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+    }
+
+    .panel-header {
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid var(--border-color);
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .panel-header h2 {
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .panel-content {
+      padding: 1rem;
+      flex: 1;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    /* SVG Topology Map */
+    .topology-container {
+      position: relative;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .panel-header h2 svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .topology-container svg {
+      width: 100%;
+      height: auto;
+      max-height: 380px;
+      display: block;
+    }
+
+    .node {
+      cursor: pointer;
+      transition: filter 0.3s ease;
+    }
+
+    .node:hover {
+      filter: drop-shadow(0 0 12px var(--color-primary));
+    }
+
+    .node text {
+      font-family: 'Outfit', sans-serif;
+      fill: var(--text-main);
+      font-size: 12px;
+      font-weight: 500;
+      text-anchor: middle;
+      pointer-events: none;
+    }
+
+    .node-title {
+      font-size: 14px !important;
+      font-weight: 700 !important;
+    }
+
+    .node-subtitle {
+      font-size: 10px !important;
+      fill: var(--text-muted) !important;
+    }
+
+    .connection-line {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.1);
+      stroke-width: 2;
+      transition: stroke 0.5s, stroke-width 0.5s;
+    }
+
+    .connection-line.active-spire {
+      stroke: var(--color-primary);
+      stroke-width: 3;
+      filter: drop-shadow(0 0 4px var(--color-primary));
+    }
+
+    .connection-line.active-mtls {
+      stroke: var(--color-success);
+      stroke-width: 3.5;
+      filter: drop-shadow(0 0 8px var(--color-success));
+    }
+
+    /* Pulse animation along paths */
+    .pulse-dot {
+      fill: var(--color-primary);
+      filter: drop-shadow(0 0 6px var(--color-primary));
+      display: none;
+    }
+
+    .pulse-dot.mtls-pulse {
+      fill: var(--color-success);
+      filter: drop-shadow(0 0 8px var(--color-success));
+    }
+
+    /* Info Table & Terminal Panel */
+    .right-panels {
+      display: grid;
+      grid-template-rows: 1.2fr 1fr;
+      gap: 1.5rem;
+    }
+
+    .table-container {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    th {
+      color: var(--text-muted);
+      font-weight: 500;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    td {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      white-space: nowrap;
+    }
+
+    .mono {
+      font-family: 'Fira Code', monospace;
+      font-size: 0.8rem;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 0.2rem 0.4rem;
+      border-radius: 4px;
+      color: var(--color-primary);
+    }
+
+    /* Developer Console */
+    .terminal-content {
+      background: rgba(5, 5, 8, 0.9);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      overflow-y: auto;
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .term-line {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .term-time {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .term-service {
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+
+    .term-service.node-server { color: var(--color-secondary); }
+    .term-service.node-client { color: var(--color-primary); }
+    .term-service.spire { color: var(--color-warning); }
+
+    .term-event {
+      color: var(--text-main);
+    }
+
+    .term-event.success { color: var(--color-success); }
+    .term-event.error { color: var(--color-danger); }
+    .term-event.info { color: var(--color-primary); }
+
+    .status-indicator {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--color-success);
+      box-shadow: 0 0 8px var(--color-success);
+    }
+
+    .status-indicator.offline {
+      background-color: var(--color-danger);
+      box-shadow: 0 0 8px var(--color-danger);
+    }
+
+    .status-indicator.rotating {
+      background-color: var(--color-warning);
+      box-shadow: 0 0 8px var(--color-warning);
+      animation: blink 1s infinite alternate;
+    }
+
+    @keyframes blink {
+      0% { opacity: 0.3; }
+      100% { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style="width:28px;height:28px;max-height:28px;">
+        <path d="M12 2L2 22h20L12 2zm0 4l6.5 13H5.5L12 6z" fill="url(#header-grad)" />
+        <defs>
+          <linearGradient id="header-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#58c4ff" />
+            <stop offset="100%" stop-color="#c259ff" />
+          </linearGradient>
+        </defs>
+      </svg>
+      SPIRE Zero-Trust Sandbox
+    </h1>
+    <div style="display: flex; align-items: center; gap: 1rem;">
+      <span class="badge">Local Environment Active</span>
+    </div>
+  </header>
+
+  <div class="dashboard-container">
+    <!-- Left Panel: SVG Topology -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3zM6 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3z"></path></svg>
+          Trust Topology Map
+        </h2>
+      </div>
+      <div class="panel-content" style="background: rgba(10, 12, 22, 0.3);">
+        <div class="topology-container">
+          <svg viewBox="0 0 600 350">
+            <!-- Definitions for filters and gradients -->
+            <defs>
+              <linearGradient id="server-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#1e293b" />
+                <stop offset="100%" stop-color="#0f172a" />
+              </linearGradient>
+              <filter id="glow-primary" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="6" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+              </filter>
+              <filter id="glow-success" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="8" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+              </filter>
+            </defs>
+
+            <!-- Connections -->
+            <!-- Server to Agent (Join Token Link) -->
+            <path id="server-agent-line" class="connection-line" d="M 300 85 L 300 130" />
+            
+            <!-- Agent to Node Server (Unix Socket) -->
+            <path id="agent-node-server-line" class="connection-line" d="M 370 165 C 370 210, 470 210, 470 260" />
+            
+            <!-- Agent to Node Client (Unix Socket) -->
+            <path id="agent-node-client-line" class="connection-line" d="M 230 165 C 230 210, 130 210, 130 260" />
+            
+            <!-- mTLS Tunnel (Client to Server Network Connection) -->
+            <path id="mtls-tunnel-line" class="connection-line" d="M 130 295 C 130 240, 470 240, 470 295" style="stroke-dasharray: 4,4;" />
+
+            <!-- Animation Dots -->
+            <circle id="spire-pulse" class="pulse-dot" r="6" />
+            <circle id="mtls-pulse" class="pulse-dot mtls-pulse" r="7" />
+
+            <!-- Nodes -->
+            <!-- SPIRE Server -->
+            <g class="node" transform="translate(300, 50)" id="node-spire-server">
+              <rect x="-70" y="-35" width="140" height="70" rx="12" fill="url(#server-grad)" stroke="#c259ff" stroke-width="2" />
+              <text y="-5" class="node-title">SPIRE Server</text>
+              <text y="15" class="node-subtitle">Attestation & PKI</text>
+              <circle cx="0" cy="35" r="5" fill="#c259ff" />
+            </g>
+
+            <!-- SPIRE Agent -->
+            <g class="node" transform="translate(300, 165)" id="node-spire-agent">
+              <rect x="-70" y="-35" width="140" height="70" rx="12" fill="url(#server-grad)" stroke="#58c4ff" stroke-width="2" />
+              <text y="-5" class="node-title">SPIRE Agent</text>
+              <text y="15" class="node-subtitle">Workload API socket</text>
+              <circle cx="0" cy="-35" r="5" fill="#58c4ff" />
+              <circle cx="-70" cy="0" r="5" fill="#58c4ff" />
+              <circle cx="70" cy="0" r="5" fill="#58c4ff" />
+            </g>
+
+            <!-- Node Client Workload -->
+            <g class="node" transform="translate(130, 295)" id="node-client">
+              <rect x="-75" y="-35" width="150" height="70" rx="12" fill="url(#server-grad)" stroke="#58c4ff" stroke-width="2" />
+              <text y="-10" class="node-title">Node Client</text>
+              <text y="8" class="node-subtitle">UID: 1002 (Non-root)</text>
+              <text id="client-spiffe-status" y="22" class="node-subtitle" style="fill:#ef4444; font-weight:bold;">SVID: None</text>
+              <circle cx="0" cy="-35" r="5" fill="#58c4ff" />
+            </g>
+
+            <!-- Node Server Workload -->
+            <g class="node" transform="translate(470, 295)" id="node-server">
+              <rect x="-75" y="-35" width="150" height="70" rx="12" fill="url(#server-grad)" stroke="#c259ff" stroke-width="2" />
+              <text y="-10" class="node-title">Node Server</text>
+              <text y="8" class="node-subtitle">UID: 1001 (Non-root)</text>
+              <text id="server-spiffe-status" y="22" class="node-subtitle" style="fill:#ef4444; font-weight:bold;">SVID: None</text>
+              <circle cx="0" cy="-35" r="5" fill="#c259ff" />
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panels: Database & Console -->
+    <div class="right-panels">
+      <!-- Top Right: SPIRE Database Entries -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10zM12 6v6l4 2"></path></svg>
+            SPIRE Registry Database
+          </h2>
+        </div>
+        <div class="panel-content" style="padding: 0;">
+          <div class="table-container">
+            <table id="entries-table">
+              <thead>
+                <tr>
+                  <th>SPIFFE ID (Workload)</th>
+                  <th>Parent Agent</th>
+                  <th>Unix Attestation Selector</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="3" style="text-align: center; color: var(--text-muted); padding: 2rem;">Loading entries from SPIRE Server...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Right: Live Logs Console -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            Live Zero-Trust Log Console
+          </h2>
+        </div>
+        <div class="panel-content">
+          <div class="terminal-content" id="console-logs">
+            <div class="term-line">
+              <span class="term-time">[SYSTEM]</span>
+              <span class="term-event info">Connecting to Dashboard SSE server...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const logConsole = document.getElementById('console-logs');
+    const tableBody = document.querySelector('#entries-table tbody');
+
+    // Add log message to terminal console
+    function addConsoleLog(timestamp, service, event, data) {
+      const line = document.createElement('div');
+      line.className = 'term-line';
+      
+      const timeStr = new Date(timestamp).toLocaleTimeString();
+      const cleanData = Object.keys(data).length > 0 ? ' - ' + JSON.stringify(data) : '';
+      
+      let serviceClass = 'spire';
+      let cleanService = service.toUpperCase();
+      if (service === 'node-server') serviceClass = 'node-server';
+      if (service === 'node-client') serviceClass = 'node-client';
+
+      let eventClass = 'info';
+      if (event.toLowerCase().includes('success') || event.toLowerCase().includes('connected') || event.toLowerCase().includes('update')) {
+        eventClass = 'success';
+      } else if (event.toLowerCase().includes('error') || event.toLowerCase().includes('fail')) {
+        eventClass = 'error';
+      }
+
+      line.innerHTML = `
+        <span class="term-time">[${timeStr}]</span>
+        <span class="term-service ${serviceClass}">${cleanService}</span>
+        <span class="term-event ${eventClass}">${event}${cleanData}</span>
+      `;
+      
+      logConsole.appendChild(line);
+      logConsole.scrollTop = logConsole.scrollHeight;
+    }
+
+    // Trigger SVG animations based on events
+    function triggerVisualAnimation(service, event, data) {
+      if (service === 'node-server' && event === 'Identity Update') {
+        const statusText = document.getElementById('server-spiffe-status');
+        statusText.textContent = 'SVID: Active';
+        statusText.style.fill = 'var(--color-success)';
+        document.getElementById('node-server').querySelector('rect').style.filter = 'url(#glow-primary)';
+        animateSvidFetch('node-server');
+      }
+
+      if (service === 'node-client' && event === 'Identity Update') {
+        const statusText = document.getElementById('client-spiffe-status');
+        statusText.textContent = 'SVID: Active';
+        statusText.style.fill = 'var(--color-success)';
+        document.getElementById('node-client').querySelector('rect').style.filter = 'url(#glow-primary)';
+        animateSvidFetch('node-client');
+      }
+
+      if (service === 'node-client' && event === 'mTLS Handshake Success') {
+        animateMtlsHandshake();
+      }
+    }
+
+    // SVG pulse animation for SVID fetch (Agent -> Workload)
+    function animateSvidFetch(target) {
+      const pulse = document.getElementById('spire-pulse');
+      const pathId = target === 'node-server' ? 'agent-node-server-line' : 'agent-node-client-line';
+      const path = document.getElementById(pathId);
+      
+      // Highlight path
+      path.classList.add('active-spire');
+      setTimeout(() => path.classList.remove('active-spire'), 1500);
+
+      const pathLength = path.getTotalLength();
+      pulse.style.display = 'block';
+
+      let start = null;
+      function step(timestamp) {
+        if (!start) start = timestamp;
+        const progress = (timestamp - start) / 1200; // Duration 1.2s
+        if (progress < 1) {
+          const point = path.getPointAtLength(progress * pathLength);
+          pulse.setAttribute('cx', point.x);
+          pulse.setAttribute('cy', point.y);
+          requestAnimationFrame(step);
+        } else {
+          pulse.style.display = 'none';
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    // SVG pulse animation for client -> server connection
+    function animateMtlsHandshake() {
+      const pulse = document.getElementById('mtls-pulse');
+      const path = document.getElementById('mtls-tunnel-line');
+      
+      // Highlight path green
+      path.classList.add('active-mtls');
+      setTimeout(() => path.classList.remove('active-mtls'), 3000);
+
+      const pathLength = path.getTotalLength();
+      pulse.style.display = 'block';
+
+      let start = null;
+      function step(timestamp) {
+        if (!start) start = timestamp;
+        const progress = (timestamp - start) / 1800; // Duration 1.8s
+        if (progress < 1) {
+          const point = path.getPointAtLength(progress * pathLength);
+          pulse.setAttribute('cx', point.x);
+          pulse.setAttribute('cy', point.y);
+          requestAnimationFrame(step);
+        } else {
+          pulse.style.display = 'none';
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    // Load registered entries
+    function updateEntriesTable(entries) {
+      if (entries.length === 0) {
+        tableBody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted);">No entries registered on SPIRE Server.</td></tr>`;
+        return;
+      }
+
+      tableBody.innerHTML = entries.map(entry => {
+        // Strip out the prefix for readability
+        const cleanSpiffeId = entry.spiffeId.replace('spiffe://example.org/', '');
+        const cleanParentId = entry.parentId.replace('spiffe://example.org/', '');
+        return `
+          <tr>
+            <td><strong style="color: var(--text-main); font-weight:600;">spiffe://example.org/</strong><span style="color:var(--color-secondary); font-weight:600;">${cleanSpiffeId}</span></td>
+            <td><span class="mono">${cleanParentId}</span></td>
+            <td><span class="mono">${entry.selector}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Connect to backend Server-Sent Events (SSE)
+    function connectSSE() {
+      const source = new EventSource('/api/events');
+
+      source.onopen = () => {
+        addConsoleLog(new Date(), 'spire', 'Connected to dashboard SSE successfully', {});
+      };
+
+      source.onerror = (err) => {
+        console.error("SSE connection error, retrying...", err);
+        setTimeout(connectSSE, 2000);
+      };
+
+      source.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+        
+        if (msg.type === 'init') {
+          updateEntriesTable(msg.entries);
+          msg.logs.forEach(log => {
+            addConsoleLog(log.timestamp, log.service, log.event, log.data);
+            triggerVisualAnimation(log.service, log.event, log.data);
+          });
+        } 
+        
+        if (msg.type === 'log') {
+          addConsoleLog(msg.log.timestamp, msg.log.service, msg.log.event, msg.log.data);
+          triggerVisualAnimation(msg.log.service, msg.log.event, msg.log.data);
+          // If we see a workload registration log, fetch new entries
+          if (msg.log.event.includes('Registered')) {
+            fetch('/api/entries')
+              .then(res => res.json())
+              .then(updateEntriesTable)
+              .catch(console.error);
+          }
+        }
+      };
+    }
+
+    connectSSE();
+  </script>
+</body>
+</html>

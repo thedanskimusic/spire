@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  spire-server:
+    image: ghcr.io/spiffe/spire-server:1.8.0
+    volumes:
+      - ./spire-server.conf:/run/spire/config/spire-server.conf:ro
+      - spire-data:/run/spire/data
+    command: ["-config", "/run/spire/config/spire-server.conf"]
+    ports:
+      - "8081:8081"
+
+  spire-agent:
+    image: ghcr.io/spiffe/spire-agent:1.8.0
+    pid: host
+    volumes:
+      - ./spire-agent.conf:/run/spire/config/spire-agent.conf:ro
+      - spire-agent-socket:/run/spire/sockets
+    command: ["-config", "/run/spire/config/spire-agent.conf", "-joinToken", "${AGENT_TOKEN:-}"]
+    depends_on:
+      - spire-server
+
+  node-server:
+    build: .
+    user: "1001"
+    volumes:
+      - ./server.js:/app/server.js:ro
+      - spire-agent-socket:/run/spire/sockets:ro
+    environment:
+      - SPIFFE_ENDPOINT_SOCKET=unix:///run/spire/sockets/agent.sock
+    command: ["node", "server.js"]
+    depends_on:
+      - spire-agent
+
+  node-client:
+    build: .
+    user: "1002"
+    volumes:
+      - ./client.js:/app/client.js:ro
+      - spire-agent-socket:/run/spire/sockets:ro
+    environment:
+      - SPIFFE_ENDPOINT_SOCKET=unix:///run/spire/sockets/agent.sock
+    command: ["node", "client.js"]
+    depends_on:
+      - node-server
+
+  node-dashboard:
+    build: .
+    ports:
+      - "3001:3000"
+    volumes:
+      - ./dashboard.js:/app/dashboard.js:ro
+      - ./index.html:/app/index.html:ro
+      - ./shared:/app/shared:ro
+    command: ["node", "dashboard.js"]
+    depends_on:
+      - spire-server
+
+volumes:
+  spire-data:
+  spire-agent-socket:

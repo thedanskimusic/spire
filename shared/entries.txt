@@ -1,0 +1,25 @@
+Found 3 entries
+Entry ID         : 00f8e362-145a-4b8c-bf06-72943d7544a7
+SPIFFE ID        : spiffe://example.org/my-agent
+Parent ID        : spiffe://example.org/spire/agent/join_token/599de4e7-52cf-48d0-906d-ef746b82311a
+Revision         : 0
+X509-SVID TTL    : default
+JWT-SVID TTL     : default
+Selector         : spiffe_id:spiffe://example.org/spire/agent/join_token/599de4e7-52cf-48d0-906d-ef746b82311a
+
+Entry ID         : 917df4d1-841b-48c3-a344-6837ea7ba0b9
+SPIFFE ID        : spiffe://example.org/ns/default/sa/node-client
+Parent ID        : spiffe://example.org/my-agent
+Revision         : 0
+X509-SVID TTL    : default
+JWT-SVID TTL     : default
+Selector         : unix:uid:1002
+
+Entry ID         : 90c5d267-1a35-4dac-b7ad-c0afec9c1bc1
+SPIFFE ID        : spiffe://example.org/ns/default/sa/node-server
+Parent ID        : spiffe://example.org/my-agent
+Revision         : 0
+X509-SVID TTL    : default
+JWT-SVID TTL     : default
+Selector         : unix:uid:1001
+
