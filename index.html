@@ -3,22 +3,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SPIRE Node.js Zero Trust Sandbox Dashboard</title>
+  <title>SPIRE Zero-Trust Multi-Service Sandbox</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-dark: #0f111a;
-      --panel-bg: rgba(22, 28, 45, 0.4);
+      --bg-dark: #070913;
+      --panel-bg: rgba(15, 23, 42, 0.45);
       --border-color: rgba(255, 255, 255, 0.08);
-      --color-primary: #58c4ff;
-      --color-secondary: #c259ff;
-      --color-success: #10b981;
-      --color-warning: #f59e0b;
-      --color-danger: #ef4444;
-      --text-main: #e2e8f0;
-      --text-muted: #94a3b8;
+      --color-primary: #38bdf8; /* sky blue */
+      --color-secondary: #c084fc; /* purple */
+      --color-success: #10b981; /* green */
+      --color-warning: #fbbf24; /* amber */
+      --color-danger: #ef4444; /* red */
+      --text-main: #f1f5f9;
+      --text-muted: #64748b;
+      --text-glow: 0 0 15px rgba(56, 189, 248, 0.5);
+    }
+
+    html {
+      overflow-y: auto !important;
+      overflow-x: hidden;
+      height: auto;
     }
 
     * {
@@ -31,41 +38,31 @@
       background-color: var(--bg-dark);
       color: var(--text-main);
       font-family: 'Outfit', sans-serif;
-      overflow-y: auto;
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+      overflow-y: auto !important;
+      overflow-x: hidden;
       background-image: 
-        radial-gradient(circle at 10% 20%, rgba(88, 196, 255, 0.05) 0%, transparent 40%),
-        radial-gradient(circle at 90% 80%, rgba(194, 89, 255, 0.05) 0%, transparent 40%);
+        radial-gradient(circle at 5% 10%, rgba(56, 189, 248, 0.08) 0%, transparent 35%),
+        radial-gradient(circle at 95% 90%, rgba(192, 132, 252, 0.08) 0%, transparent 35%);
     }
 
-    /* Desktop Viewport Optimization */
-    @media (min-width: 1101px) {
-      body {
-        overflow: hidden;
-        height: 100vh;
-      }
-      .dashboard-container {
-        height: calc(100vh - 60px);
-        overflow: hidden;
-      }
-    }
-
+    /* Layout structure */
     header {
-      padding: 0.5rem 1.5rem;
+      padding: 0.8rem 1.5rem;
       border-bottom: 1px solid var(--border-color);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: rgba(15, 17, 26, 0.8);
-      backdrop-filter: blur(10px);
+      background: rgba(7, 9, 19, 0.85);
+      backdrop-filter: blur(12px);
       z-index: 100;
-      height: 60px;
+      height: 65px;
+      position: sticky;
+      top: 0;
     }
 
     h1 {
-      font-size: 1.4rem;
+      font-size: 1.35rem;
       font-weight: 700;
       background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
       -webkit-background-clip: text;
@@ -76,51 +73,53 @@
     }
 
     .badge {
-      font-size: 0.7rem;
-      padding: 0.2rem 0.5rem;
+      font-size: 0.75rem;
+      padding: 0.25rem 0.6rem;
       border-radius: 50px;
-      font-weight: 500;
+      font-weight: 600;
       letter-spacing: 0.05em;
       text-transform: uppercase;
-      background: rgba(16, 185, 129, 0.15);
+      background: rgba(16, 185, 129, 0.12);
       border: 1px solid var(--color-success);
       color: var(--color-success);
-      box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.15);
     }
 
     .dashboard-container {
       display: grid;
-      grid-template-columns: 1.2fr 1fr;
-      gap: 1rem;
-      padding: 1rem;
-      flex: 1;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 1.2rem;
+      padding: 1.2rem;
+      max-width: 1600px;
+      margin: 0 auto;
+      width: 100%;
     }
 
-    @media (max-width: 1100px) {
+    @media (max-width: 992px) {
       .dashboard-container {
         grid-template-columns: 1fr;
-        height: auto;
       }
     }
 
     .panel {
       background: var(--panel-bg);
       border: 1px solid var(--border-color);
-      border-radius: 12px;
+      border-radius: 16px;
       backdrop-filter: blur(16px);
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+      box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.5);
     }
 
     .panel-header {
-      padding: 0.8rem 1rem;
+      padding: 0.9rem 1.2rem;
       border-bottom: 1px solid var(--border-color);
       font-weight: 600;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      background: rgba(255, 255, 255, 0.02);
     }
 
     .panel-header h2 {
@@ -128,12 +127,19 @@
       display: flex;
       align-items: center;
       gap: 0.5rem;
+      letter-spacing: 0.02em;
+    }
+
+    .panel-header h2 svg {
+      color: var(--color-primary);
     }
 
     .panel-content {
-      padding: 1rem;
+      padding: 1.2rem;
       flex: 1;
-      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
       position: relative;
     }
 
@@ -141,137 +147,276 @@
     .topology-container {
       position: relative;
       width: 100%;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .panel-header h2 svg {
-      width: 18px;
-      height: 18px;
-      flex-shrink: 0;
+      background: rgba(5, 7, 16, 0.4);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      padding: 0.5rem;
     }
 
     .topology-container svg {
       width: 100%;
       height: auto;
-      max-height: 380px;
+      max-height: 410px;
       display: block;
     }
 
     .node {
-      cursor: pointer;
       transition: filter 0.3s ease;
     }
 
-    .node:hover {
-      filter: drop-shadow(0 0 12px var(--color-primary));
+    .node rect {
+      transition: fill 0.3s, stroke 0.3s, stroke-width 0.3s;
     }
 
     .node text {
       font-family: 'Outfit', sans-serif;
       fill: var(--text-main);
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 500;
       text-anchor: middle;
       pointer-events: none;
     }
 
     .node-title {
-      font-size: 14px !important;
+      font-size: 12.5px !important;
       font-weight: 700 !important;
     }
 
     .node-subtitle {
-      font-size: 10px !important;
+      font-size: 9px !important;
       fill: var(--text-muted) !important;
     }
 
     .connection-line {
       fill: none;
-      stroke: rgba(255, 255, 255, 0.1);
-      stroke-width: 2;
-      transition: stroke 0.5s, stroke-width 0.5s;
+      stroke: rgba(255, 255, 255, 0.06);
+      stroke-width: 1.5;
+      transition: stroke 0.4s, stroke-width 0.4s;
     }
 
     .connection-line.active-spire {
       stroke: var(--color-primary);
-      stroke-width: 3;
-      filter: drop-shadow(0 0 4px var(--color-primary));
+      stroke-width: 2.5;
     }
 
     .connection-line.active-mtls {
       stroke: var(--color-success);
-      stroke-width: 3.5;
-      filter: drop-shadow(0 0 8px var(--color-success));
+      stroke-dasharray: none !important;
+      stroke-width: 3;
     }
 
-    /* Pulse animation along paths */
+    .connection-line.active-unauth {
+      stroke: var(--color-warning);
+      stroke-dasharray: none !important;
+      stroke-width: 2.5;
+    }
+
+    .connection-line.active-rogue {
+      stroke: var(--color-danger);
+      stroke-dasharray: none !important;
+      stroke-width: 2.5;
+    }
+
+    /* Pulse animation dot */
     .pulse-dot {
       fill: var(--color-primary);
-      filter: drop-shadow(0 0 6px var(--color-primary));
+      filter: drop-shadow(0 0 5px var(--color-primary));
       display: none;
     }
 
     .pulse-dot.mtls-pulse {
       fill: var(--color-success);
-      filter: drop-shadow(0 0 8px var(--color-success));
+      filter: drop-shadow(0 0 6px var(--color-success));
     }
 
-    /* Info Table & Terminal Panel */
+    .pulse-dot.unauth-pulse {
+      fill: var(--color-warning);
+      filter: drop-shadow(0 0 6px var(--color-warning));
+    }
+
+    .pulse-dot.rogue-pulse {
+      fill: var(--color-danger);
+      filter: drop-shadow(0 0 6px var(--color-danger));
+    }
+
+    .left-column {
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+      min-width: 0;
+    }
+
+    /* Scenario Controller & Results Split */
     .right-panels {
-      display: grid;
-      grid-template-rows: 1.2fr 1fr;
-      gap: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+      min-width: 0;
     }
 
+    .scenario-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .scenario-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .scenario-card:hover {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .scenario-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .scenario-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .scenario-title.auth { color: var(--color-success); }
+    .scenario-title.unauth { color: var(--color-warning); }
+    .scenario-title.rogue { color: var(--color-danger); }
+
+    .scenario-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      border: none;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-auth {
+      background: var(--color-success);
+      color: #052e16;
+    }
+    .btn-auth:hover { background: #059669; }
+
+    .btn-unauth {
+      background: var(--color-warning);
+      color: #451a03;
+    }
+    .btn-unauth:hover { background: #d97706; }
+
+    .btn-rogue {
+      background: var(--color-danger);
+      color: #450a0a;
+    }
+    .btn-rogue:hover { background: #dc2626; }
+
+    /* Results inspector */
+    .results-viewer {
+      background: rgba(5, 5, 8, 0.75);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 0.8rem;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.78rem;
+      overflow-y: auto;
+      max-height: 150px;
+      min-height: 100px;
+      position: relative;
+    }
+
+    .results-viewer pre {
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .results-placeholder {
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 80px;
+      font-style: italic;
+    }
+
+    /* Registry Table */
     .table-container {
       overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
       text-align: left;
-      font-size: 0.9rem;
+      font-size: 0.82rem;
     }
 
     th {
       color: var(--text-muted);
-      font-weight: 500;
-      padding: 0.75rem 1rem;
+      font-weight: 600;
+      padding: 0.65rem 0.9rem;
       border-bottom: 1px solid var(--border-color);
+      background: rgba(255, 255, 255, 0.01);
     }
 
     td {
-      padding: 0.85rem 1rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      padding: 0.7rem 0.9rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
       white-space: nowrap;
     }
 
     .mono {
       font-family: 'Fira Code', monospace;
-      font-size: 0.8rem;
-      background: rgba(255, 255, 255, 0.05);
-      padding: 0.2rem 0.4rem;
+      font-size: 0.75rem;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 0.15rem 0.3rem;
       border-radius: 4px;
       color: var(--color-primary);
     }
 
-    /* Developer Console */
+    /* Live console */
     .terminal-content {
-      background: rgba(5, 5, 8, 0.9);
+      background: rgba(3, 4, 8, 0.95);
       border: 1px solid var(--border-color);
-      border-radius: 8px;
-      padding: 1rem;
+      border-radius: 10px;
+      padding: 0.9rem;
       font-family: 'Fira Code', monospace;
-      font-size: 0.82rem;
-      line-height: 1.5;
+      font-size: 0.78rem;
+      line-height: 1.45;
       overflow-y: auto;
-      max-height: 100%;
+      height: 180px;
       display: flex;
       flex-direction: column;
-      gap: 0.4rem;
+      gap: 0.35rem;
     }
 
     .term-line {
@@ -289,9 +434,11 @@
       flex-shrink: 0;
     }
 
-    .term-service.node-server { color: var(--color-secondary); }
-    .term-service.node-client { color: var(--color-primary); }
-    .term-service.spire { color: var(--color-warning); }
+    .term-service.billing-service { color: var(--color-secondary); }
+    .term-service.frontend-service { color: var(--color-success); }
+    .term-service.analytics-service { color: var(--color-warning); }
+    .term-service.rogue-service { color: var(--color-danger); }
+    .term-service.spire { color: var(--color-primary); }
 
     .term-event {
       color: var(--text-main);
@@ -299,147 +446,142 @@
 
     .term-event.success { color: var(--color-success); }
     .term-event.error { color: var(--color-danger); }
+    .term-event.warning { color: var(--color-warning); }
     .term-event.info { color: var(--color-primary); }
 
-    .status-indicator {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background-color: var(--color-success);
-      box-shadow: 0 0 8px var(--color-success);
-    }
-
-    .status-indicator.offline {
-      background-color: var(--color-danger);
-      box-shadow: 0 0 8px var(--color-danger);
-    }
-
-    .status-indicator.rotating {
-      background-color: var(--color-warning);
-      box-shadow: 0 0 8px var(--color-warning);
-      animation: blink 1s infinite alternate;
-    }
-
-    @keyframes blink {
-      0% { opacity: 0.3; }
-      100% { opacity: 1; }
+    /* SVG Node Glow Filters */
+    .glow-rect {
+      filter: drop-shadow(0 0 6px var(--glow-color));
     }
   </style>
 </head>
 <body>
   <header>
     <h1>
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style="width:28px;height:28px;max-height:28px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style="width:26px;height:26px;">
         <path d="M12 2L2 22h20L12 2zm0 4l6.5 13H5.5L12 6z" fill="url(#header-grad)" />
         <defs>
           <linearGradient id="header-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#58c4ff" />
-            <stop offset="100%" stop-color="#c259ff" />
+            <stop offset="0%" stop-color="#38bdf8" />
+            <stop offset="100%" stop-color="#c084fc" />
           </linearGradient>
         </defs>
       </svg>
-      SPIRE Zero-Trust Sandbox
+      SPIRE Zero-Trust Multi-Service Sandbox
     </h1>
     <div style="display: flex; align-items: center; gap: 1rem;">
-      <span class="badge">Local Environment Active</span>
+      <span class="badge">Local Sandbox Active</span>
     </div>
   </header>
 
   <div class="dashboard-container">
-    <!-- Left Panel: SVG Topology -->
-    <div class="panel">
-      <div class="panel-header">
-        <h2>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3zM6 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3z"></path></svg>
-          Trust Topology Map
-        </h2>
-      </div>
-      <div class="panel-content" style="background: rgba(10, 12, 22, 0.3);">
-        <div class="topology-container">
-          <svg viewBox="0 0 600 350">
-            <!-- Definitions for filters and gradients -->
-            <defs>
-              <linearGradient id="server-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#1e293b" />
-                <stop offset="100%" stop-color="#0f172a" />
-              </linearGradient>
-              <filter id="glow-primary" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="6" result="blur" />
-                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-              </filter>
-              <filter id="glow-success" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="8" result="blur" />
-                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-              </filter>
-            </defs>
+    <!-- Left Column: SVG Topology & Flow Visualization -->
+    <div class="left-column">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+            Interactive Trust Topology Map
+          </h2>
+        </div>
+        <div class="panel-content">
+          <div class="topology-container">
+            <svg viewBox="0 0 700 400" id="topology-svg">
+              <defs>
+                <linearGradient id="node-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#0f172a" />
+                  <stop offset="100%" stop-color="#020617" />
+                </linearGradient>
+                <filter id="glow-primary" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="5" result="blur" />
+                  <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                </filter>
+              </defs>
 
-            <!-- Connections -->
-            <!-- Server to Agent (Join Token Link) -->
-            <path id="server-agent-line" class="connection-line" d="M 300 85 L 300 130" />
-            
-            <!-- Agent to Node Server (Unix Socket) -->
-            <path id="agent-node-server-line" class="connection-line" d="M 370 165 C 370 210, 470 210, 470 260" />
-            
-            <!-- Agent to Node Client (Unix Socket) -->
-            <path id="agent-node-client-line" class="connection-line" d="M 230 165 C 230 210, 130 210, 130 260" />
-            
-            <!-- mTLS Tunnel (Client to Server Network Connection) -->
-            <path id="mtls-tunnel-line" class="connection-line" d="M 130 295 C 130 240, 470 240, 470 295" style="stroke-dasharray: 4,4;" />
+              <!-- Connection Lines (SVID Unix Sockets) -->
+              <path id="agent-frontend-line" class="connection-line" d="M 350 170 C 350 200, 100 200, 100 255" />
+              <path id="agent-analytics-line" class="connection-line" d="M 350 170 C 350 200, 260 200, 260 255" />
+              <path id="agent-rogue-line" class="connection-line" d="M 350 170 C 350 200, 420 200, 420 255" style="stroke-dasharray: 3,3;" />
+              <path id="agent-billing-line" class="connection-line" d="M 350 170 C 350 200, 580 200, 580 255" />
 
-            <!-- Animation Dots -->
-            <circle id="spire-pulse" class="pulse-dot" r="6" />
-            <circle id="mtls-pulse" class="pulse-dot mtls-pulse" r="7" />
+              <!-- Connection Lines (Network Calls to Billing Service) -->
+              <!-- Curved paths underneath workloads -->
+              <path id="frontend-billing-line" class="connection-line" d="M 100 325 C 100 405, 580 405, 580 325" style="stroke-dasharray: 4,4;" />
+              <path id="analytics-billing-line" class="connection-line" d="M 260 325 C 260 375, 580 375, 580 325" style="stroke-dasharray: 4,4;" />
+              <path id="rogue-billing-line" class="connection-line" d="M 420 325 C 420 345, 580 345, 580 325" style="stroke-dasharray: 4,4;" />
 
-            <!-- Nodes -->
-            <!-- SPIRE Server -->
-            <g class="node" transform="translate(300, 50)" id="node-spire-server">
-              <rect x="-70" y="-35" width="140" height="70" rx="12" fill="url(#server-grad)" stroke="#c259ff" stroke-width="2" />
-              <text y="-5" class="node-title">SPIRE Server</text>
-              <text y="15" class="node-subtitle">Attestation & PKI</text>
-              <circle cx="0" cy="35" r="5" fill="#c259ff" />
-            </g>
+              <!-- Animation Dots -->
+              <circle id="spire-pulse" class="pulse-dot" r="5" />
+              <circle id="mtls-pulse" class="pulse-dot mtls-pulse" r="6" />
+              <circle id="unauth-pulse" class="pulse-dot unauth-pulse" r="6" />
+              <circle id="rogue-pulse" class="pulse-dot rogue-pulse" r="6" />
 
-            <!-- SPIRE Agent -->
-            <g class="node" transform="translate(300, 165)" id="node-spire-agent">
-              <rect x="-70" y="-35" width="140" height="70" rx="12" fill="url(#server-grad)" stroke="#58c4ff" stroke-width="2" />
-              <text y="-5" class="node-title">SPIRE Agent</text>
-              <text y="15" class="node-subtitle">Workload API socket</text>
-              <circle cx="0" cy="-35" r="5" fill="#58c4ff" />
-              <circle cx="-70" cy="0" r="5" fill="#58c4ff" />
-              <circle cx="70" cy="0" r="5" fill="#58c4ff" />
-            </g>
+              <!-- Control Plane Nodes -->
+              <!-- SPIRE Server -->
+              <g class="node" transform="translate(350, 45)" id="node-spire-server">
+                <rect x="-65" y="-30" width="130" height="60" rx="10" fill="url(#node-grad)" stroke="#c084fc" stroke-width="1.5" />
+                <text y="-5" class="node-title">SPIRE Server</text>
+                <text y="12" class="node-subtitle">Root CA & DB</text>
+                <path d="M 0 30 L 0 50" stroke="#c084fc" stroke-width="1.5" />
+              </g>
 
-            <!-- Node Client Workload -->
-            <g class="node" transform="translate(130, 295)" id="node-client">
-              <rect x="-75" y="-35" width="150" height="70" rx="12" fill="url(#server-grad)" stroke="#58c4ff" stroke-width="2" />
-              <text y="-10" class="node-title">Node Client</text>
-              <text y="8" class="node-subtitle">UID: 1002 (Non-root)</text>
-              <text id="client-spiffe-status" y="22" class="node-subtitle" style="fill:#ef4444; font-weight:bold;">SVID: None</text>
-              <circle cx="0" cy="-35" r="5" fill="#58c4ff" />
-            </g>
+              <!-- SPIRE Agent -->
+              <g class="node" transform="translate(350, 135)" id="node-spire-agent">
+                <rect x="-65" y="-30" width="130" height="60" rx="10" fill="url(#node-grad)" stroke="#38bdf8" stroke-width="1.5" />
+                <text y="-5" class="node-title">SPIRE Agent</text>
+                <text y="12" class="node-subtitle">Workload Socket API</text>
+                <circle cx="-65" cy="0" r="4" fill="#38bdf8" />
+                <circle cx="65" cy="0" r="4" fill="#38bdf8" />
+                <circle cx="0" cy="-30" r="4" fill="#c084fc" />
+              </g>
 
-            <!-- Node Server Workload -->
-            <g class="node" transform="translate(470, 295)" id="node-server">
-              <rect x="-75" y="-35" width="150" height="70" rx="12" fill="url(#server-grad)" stroke="#c259ff" stroke-width="2" />
-              <text y="-10" class="node-title">Node Server</text>
-              <text y="8" class="node-subtitle">UID: 1001 (Non-root)</text>
-              <text id="server-spiffe-status" y="22" class="node-subtitle" style="fill:#ef4444; font-weight:bold;">SVID: None</text>
-              <circle cx="0" cy="-35" r="5" fill="#c259ff" />
-            </g>
-          </svg>
+              <!-- Workload Nodes -->
+              <!-- 1. Frontend Service -->
+              <g class="node" transform="translate(100, 290)" id="node-frontend-service">
+                <rect x="-65" y="-35" width="130" height="70" rx="10" fill="url(#node-grad)" stroke="#10b981" stroke-width="1.5" />
+                <text y="-10" class="node-title">Frontend Portal</text>
+                <text y="8" class="node-subtitle">UID: 1002 (Non-root)</text>
+                <text id="frontend-status" y="21" class="node-subtitle" style="fill:#ef4444; font-weight:bold;">SVID: None</text>
+                <circle cx="0" cy="-35" r="4" fill="#38bdf8" />
+              </g>
+
+              <!-- 2. Analytics Service -->
+              <g class="node" transform="translate(260, 290)" id="node-analytics-service">
+                <rect x="-65" y="-35" width="130" height="70" rx="10" fill="url(#node-grad)" stroke="#fbbf24" stroke-width="1.5" />
+                <text y="-10" class="node-title">Analytics Engine</text>
+                <text y="8" class="node-subtitle">UID: 1003 (Non-root)</text>
+                <text id="analytics-status" y="21" class="node-subtitle" style="fill:#ef4444; font-weight:bold;">SVID: None</text>
+                <circle cx="0" cy="-35" r="4" fill="#38bdf8" />
+              </g>
+
+              <!-- 3. Rogue Service -->
+              <g class="node" transform="translate(420, 290)" id="node-rogue-service">
+                <rect x="-65" y="-35" width="130" height="70" rx="10" fill="url(#node-grad)" stroke="#ef4444" stroke-width="1.5" style="stroke-dasharray: 3,3;" />
+                <text y="-10" class="node-title">Rogue Workload</text>
+                <text y="8" class="node-subtitle">UID: 1004 (Non-root)</text>
+                <text id="rogue-status" y="21" class="node-subtitle" style="fill:#ef4444; font-weight:bold;">SVID: None</text>
+                <circle cx="0" cy="-35" r="4" fill="#ef4444" />
+              </g>
+
+              <!-- 4. Billing Service (Target) -->
+              <g class="node" transform="translate(580, 290)" id="node-billing-service">
+                <rect x="-65" y="-35" width="130" height="70" rx="10" fill="url(#node-grad)" stroke="#c084fc" stroke-width="1.5" />
+                <text y="-10" class="node-title">Billing Database</text>
+                <text y="8" class="node-subtitle">UID: 1001 (Secure)</text>
+                <text id="billing-status" y="21" class="node-subtitle" style="fill:#ef4444; font-weight:bold;">SVID: None</text>
+                <circle cx="0" cy="-35" r="4" fill="#38bdf8" />
+              </g>
+            </svg>
+          </div>
         </div>
       </div>
-    </div>
 
-    <!-- Right Panels: Database & Console -->
-    <div class="right-panels">
-      <!-- Top Right: SPIRE Database Entries -->
+      <!-- Bottom: Registry Database Entries -->
       <div class="panel">
         <div class="panel-header">
           <h2>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10zM12 6v6l4 2"></path></svg>
-            SPIRE Registry Database
+            Active SPIRE Registry Entries
           </h2>
         </div>
         <div class="panel-content" style="padding: 0;">
@@ -447,17 +589,99 @@
             <table id="entries-table">
               <thead>
                 <tr>
-                  <th>SPIFFE ID (Workload)</th>
-                  <th>Parent Agent</th>
+                  <th>SPIFFE ID</th>
+                  <th>Parent Node</th>
                   <th>Unix Attestation Selector</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td colspan="3" style="text-align: center; color: var(--text-muted); padding: 2rem;">Loading entries from SPIRE Server...</td>
+                  <td colspan="3" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">Loading SPIRE registrations...</td>
                 </tr>
               </tbody>
             </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Scenarios Control & Log Outputs -->
+    <div class="right-panels">
+      <!-- Top Right: Scenario Controller -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            Scenario Controller
+          </h2>
+        </div>
+        <div class="panel-content">
+          <div class="scenario-grid">
+            <!-- Scenario 1: Authorized -->
+            <div class="scenario-card">
+              <div class="scenario-info">
+                <div class="scenario-title auth">
+                  <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--color-success);"></span>
+                  Authorized Flow (Least Privilege)
+                </div>
+                <div class="scenario-desc">
+                  Frontend Portal connects to Billing Database using a valid X.509 SVID. The Billing Database validates the SPIFFE ID and authorizes access.
+                </div>
+              </div>
+              <button class="btn btn-auth" onclick="runScenario('frontend-service')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                Trigger Authorized Transaction
+              </button>
+            </div>
+
+            <!-- Scenario 2: Unauthorized SPIFFE ID -->
+            <div class="scenario-card">
+              <div class="scenario-info">
+                <div class="scenario-title unauth">
+                  <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--color-warning);"></span>
+                  Unauthorized Workload (Invalid SPIFFE ID)
+                </div>
+                <div class="scenario-desc">
+                  Analytics Engine connects to Billing Database. The TLS handshake succeeds (both are valid SPIRE workloads), but Billing rejects it at the application layer due to an unauthorized SPIFFE ID.
+                </div>
+              </div>
+              <button class="btn btn-unauth" onclick="runScenario('analytics-service')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                Trigger Analytics Sync (Blocked)
+              </button>
+            </div>
+
+            <!-- Scenario 3: Rogue Workload -->
+            <div class="scenario-card">
+              <div class="scenario-info">
+                <div class="scenario-title rogue">
+                  <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--color-danger);"></span>
+                  Rogue Workload (Attestation Failure)
+                </div>
+                <div class="scenario-desc">
+                  An unregistered service tries to fetch SVIDs (attestation fails) and probes the Billing database. Billing blocks the request during the TLS handshake.
+                </div>
+              </div>
+              <button class="btn btn-rogue" onclick="runScenario('rogue-service')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                Trigger Rogue Probe (Blocked)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mid Right: Trigger Inspection JSON Results -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+            Trigger Result Inspector
+          </h2>
+        </div>
+        <div class="panel-content" style="padding: 0.8rem;">
+          <div class="results-viewer" id="results-viewer">
+            <div class="results-placeholder">Select a scenario above to inspect connection results...</div>
           </div>
         </div>
       </div>
@@ -467,14 +691,15 @@
         <div class="panel-header">
           <h2>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-            Live Zero-Trust Log Console
+            Zero-Trust Event Console
           </h2>
         </div>
-        <div class="panel-content">
+        <div class="panel-content" style="padding: 0.8rem;">
           <div class="terminal-content" id="console-logs">
             <div class="term-line">
               <span class="term-time">[SYSTEM]</span>
-              <span class="term-event info">Connecting to Dashboard SSE server...</span>
+              <span class="term-service spire">DASHBOARD</span>
+              <span class="term-event info">Connecting to SSE event hub...</span>
             </div>
           </div>
         </div>
@@ -485,8 +710,9 @@
   <script>
     const logConsole = document.getElementById('console-logs');
     const tableBody = document.querySelector('#entries-table tbody');
+    const resultsViewer = document.getElementById('results-viewer');
 
-    // Add log message to terminal console
+    // Add log entries to terminal console
     function addConsoleLog(timestamp, service, event, data) {
       const line = document.createElement('div');
       line.className = 'term-line';
@@ -495,15 +721,19 @@
       const cleanData = Object.keys(data).length > 0 ? ' - ' + JSON.stringify(data) : '';
       
       let serviceClass = 'spire';
-      let cleanService = service.toUpperCase();
-      if (service === 'node-server') serviceClass = 'node-server';
-      if (service === 'node-client') serviceClass = 'node-client';
+      let cleanService = service.toUpperCase().replace('-SERVICE', '');
+      if (service === 'billing-service') serviceClass = 'billing-service';
+      if (service === 'frontend-service') serviceClass = 'frontend-service';
+      if (service === 'analytics-service') serviceClass = 'analytics-service';
+      if (service === 'rogue-service') serviceClass = 'rogue-service';
 
       let eventClass = 'info';
-      if (event.toLowerCase().includes('success') || event.toLowerCase().includes('connected') || event.toLowerCase().includes('update')) {
+      if (event.toLowerCase().includes('success') || event.toLowerCase().includes('authorized') || event.toLowerCase().includes('active') || event.toLowerCase().includes('connected')) {
         eventClass = 'success';
-      } else if (event.toLowerCase().includes('error') || event.toLowerCase().includes('fail')) {
+      } else if (event.toLowerCase().includes('denied') || event.toLowerCase().includes('failed') || event.toLowerCase().includes('blocked') || event.toLowerCase().includes('error')) {
         eventClass = 'error';
+      } else if (event.toLowerCase().includes('attempt') || event.toLowerCase().includes('initiated')) {
+        eventClass = 'warning';
       }
 
       line.innerHTML = `
@@ -518,44 +748,68 @@
 
     // Trigger SVG animations based on events
     function triggerVisualAnimation(service, event, data) {
-      if (service === 'node-server' && event === 'Identity Update') {
-        const statusText = document.getElementById('server-spiffe-status');
-        statusText.textContent = 'SVID: Active';
-        statusText.style.fill = 'var(--color-success)';
-        document.getElementById('node-server').querySelector('rect').style.filter = 'url(#glow-primary)';
-        animateSvidFetch('node-server');
+      if (event === 'Identity Update') {
+        const workloadNodeId = `node-${service}`;
+        const nodeG = document.getElementById(workloadNodeId);
+        
+        if (nodeG) {
+          const statusText = nodeG.querySelector('[id$="-status"]');
+          if (statusText) {
+            statusText.textContent = 'SVID: Active';
+            statusText.style.fill = 'var(--color-success)';
+          }
+          const rect = nodeG.querySelector('rect');
+          rect.style.stroke = 'var(--color-success)';
+          rect.setAttribute('stroke-width', '2');
+          
+          // Animate credential pull from SPIRE Agent
+          animateSvidFetch(service);
+        }
       }
 
-      if (service === 'node-client' && event === 'Identity Update') {
-        const statusText = document.getElementById('client-spiffe-status');
-        statusText.textContent = 'SVID: Active';
-        statusText.style.fill = 'var(--color-success)';
-        document.getElementById('node-client').querySelector('rect').style.filter = 'url(#glow-primary)';
-        animateSvidFetch('node-client');
+      if (service === 'rogue-service' && event.includes('Attestation Failed')) {
+        const nodeG = document.getElementById('node-rogue-service');
+        if (nodeG) {
+          const statusText = document.getElementById('rogue-status');
+          statusText.textContent = 'SPIRE: Blocked';
+          statusText.style.fill = 'var(--color-danger)';
+          nodeG.querySelector('rect').style.stroke = 'var(--color-danger)';
+          animateAttestationFailure();
+        }
       }
 
-      if (service === 'node-client' && event === 'mTLS Handshake Success') {
-        animateMtlsHandshake();
+      if (service === 'frontend-service' && event === 'mTLS Handshake Success') {
+        animateConnection('frontend-billing-line', 'mtls-pulse', 'active-mtls');
+      }
+
+      if (service === 'analytics-service' && event === 'mTLS Handshake Success') {
+        animateConnection('analytics-billing-line', 'unauth-pulse', 'active-unauth');
+      }
+
+      if (service === 'rogue-service' && event === 'Rogue Probe Blocked') {
+        animateConnectionBlocked('rogue-billing-line', 'rogue-pulse', 'active-rogue');
       }
     }
 
-    // SVG pulse animation for SVID fetch (Agent -> Workload)
-    function animateSvidFetch(target) {
+    // SPIRE Agent SVID pull animation
+    function animateSvidFetch(workloadName) {
       const pulse = document.getElementById('spire-pulse');
-      const pathId = target === 'node-server' ? 'agent-node-server-line' : 'agent-node-client-line';
+      const pathId = `agent-${workloadName}-line`;
       const path = document.getElementById(pathId);
       
-      // Highlight path
+      if (!path) return;
+
       path.classList.add('active-spire');
-      setTimeout(() => path.classList.remove('active-spire'), 1500);
+      setTimeout(() => path.classList.remove('active-spire'), 1200);
 
       const pathLength = path.getTotalLength();
+      pulse.setAttribute('class', 'pulse-dot');
       pulse.style.display = 'block';
 
       let start = null;
       function step(timestamp) {
         if (!start) start = timestamp;
-        const progress = (timestamp - start) / 1200; // Duration 1.2s
+        const progress = (timestamp - start) / 1000;
         if (progress < 1) {
           const point = path.getPointAtLength(progress * pathLength);
           pulse.setAttribute('cx', point.x);
@@ -568,14 +822,41 @@
       requestAnimationFrame(step);
     }
 
-    // SVG pulse animation for client -> server connection
-    function animateMtlsHandshake() {
-      const pulse = document.getElementById('mtls-pulse');
-      const path = document.getElementById('mtls-tunnel-line');
-      
-      // Highlight path green
-      path.classList.add('active-mtls');
-      setTimeout(() => path.classList.remove('active-mtls'), 3000);
+    // Rogue attestation failure (red warning dot stops halfway)
+    function animateAttestationFailure() {
+      const pulse = document.getElementById('spire-pulse');
+      const path = document.getElementById('agent-rogue-line');
+      if (!path) return;
+
+      const pathLength = path.getTotalLength();
+      pulse.setAttribute('class', 'pulse-dot rogue-pulse');
+      pulse.style.display = 'block';
+
+      let start = null;
+      function step(timestamp) {
+        if (!start) start = timestamp;
+        const progress = (timestamp - start) / 800;
+        if (progress < 0.6) { // Stop 60% of the way down
+          const point = path.getPointAtLength(progress * pathLength);
+          pulse.setAttribute('cx', point.x);
+          pulse.setAttribute('cy', point.y);
+          requestAnimationFrame(step);
+        } else {
+          // Flash red warning
+          setTimeout(() => { pulse.style.display = 'none'; }, 500);
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    // Successful or Denied connections animations
+    function animateConnection(pathId, pulseId, activeClass) {
+      const path = document.getElementById(pathId);
+      const pulse = document.getElementById(pulseId);
+      if (!path || !pulse) return;
+
+      path.classList.add(activeClass);
+      setTimeout(() => path.classList.remove(activeClass), 2500);
 
       const pathLength = path.getTotalLength();
       pulse.style.display = 'block';
@@ -583,7 +864,7 @@
       let start = null;
       function step(timestamp) {
         if (!start) start = timestamp;
-        const progress = (timestamp - start) / 1800; // Duration 1.8s
+        const progress = (timestamp - start) / 1600;
         if (progress < 1) {
           const point = path.getPointAtLength(progress * pathLength);
           pulse.setAttribute('cx', point.x);
@@ -591,6 +872,35 @@
           requestAnimationFrame(step);
         } else {
           pulse.style.display = 'none';
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    // Blocked connection animation (red pulse goes halfway then rebounds or dies)
+    function animateConnectionBlocked(pathId, pulseId, activeClass) {
+      const path = document.getElementById(pathId);
+      const pulse = document.getElementById(pulseId);
+      if (!path || !pulse) return;
+
+      path.classList.add(activeClass);
+      setTimeout(() => path.classList.remove(activeClass), 2000);
+
+      const pathLength = path.getTotalLength();
+      pulse.style.display = 'block';
+
+      let start = null;
+      function step(timestamp) {
+        if (!start) start = timestamp;
+        const progress = (timestamp - start) / 1200;
+        if (progress < 0.5) { // goes halfway to Billing
+          const point = path.getPointAtLength(progress * pathLength);
+          pulse.setAttribute('cx', point.x);
+          pulse.setAttribute('cy', point.y);
+          requestAnimationFrame(step);
+        } else {
+          // Explode/die
+          setTimeout(() => { pulse.style.display = 'none'; }, 300);
         }
       }
       requestAnimationFrame(step);
@@ -599,17 +909,16 @@
     // Load registered entries
     function updateEntriesTable(entries) {
       if (entries.length === 0) {
-        tableBody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted);">No entries registered on SPIRE Server.</td></tr>`;
+        tableBody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 1rem;">No entries registered on SPIRE Server.</td></tr>`;
         return;
       }
 
       tableBody.innerHTML = entries.map(entry => {
-        // Strip out the prefix for readability
         const cleanSpiffeId = entry.spiffeId.replace('spiffe://example.org/', '');
         const cleanParentId = entry.parentId.replace('spiffe://example.org/', '');
         return `
           <tr>
-            <td><strong style="color: var(--text-main); font-weight:600;">spiffe://example.org/</strong><span style="color:var(--color-secondary); font-weight:600;">${cleanSpiffeId}</span></td>
+            <td><strong style="color: var(--text-main);">spiffe://example.org/</strong><span style="color:var(--color-secondary); font-weight:600;">${cleanSpiffeId}</span></td>
             <td><span class="mono">${cleanParentId}</span></td>
             <td><span class="mono">${entry.selector}</span></td>
           </tr>
@@ -617,12 +926,32 @@
       }).join('');
     }
 
-    // Connect to backend Server-Sent Events (SSE)
+    // Trigger Scenarios
+    async function runScenario(service) {
+      resultsViewer.innerHTML = `<div style="color: var(--color-warning); text-align: center; padding: 1.5rem;">Executing transaction scenario... <span style="display:inline-block; animation: blink 1s infinite alternate;">⏳</span></div>`;
+      
+      try {
+        const res = await fetch('/api/trigger', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ service })
+        });
+        
+        const data = await res.json();
+        
+        // Render JSON inspector results
+        resultsViewer.innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+      } catch (err) {
+        resultsViewer.innerHTML = `<pre style="color: var(--color-danger);">Error: ${err.message}</pre>`;
+      }
+    }
+
+    // Connect to SSE
     function connectSSE() {
       const source = new EventSource('/api/events');
 
       source.onopen = () => {
-        addConsoleLog(new Date(), 'spire', 'Connected to dashboard SSE successfully', {});
+        addConsoleLog(new Date(), 'spire', 'Dashboard connected to SSE event hub successfully', {});
       };
 
       source.onerror = (err) => {
@@ -644,7 +973,7 @@
         if (msg.type === 'log') {
           addConsoleLog(msg.log.timestamp, msg.log.service, msg.log.event, msg.log.data);
           triggerVisualAnimation(msg.log.service, msg.log.event, msg.log.data);
-          // If we see a workload registration log, fetch new entries
+          
           if (msg.log.event.includes('Registered')) {
             fetch('/api/entries')
               .then(res => res.json())

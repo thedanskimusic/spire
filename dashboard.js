@@ -55,6 +55,33 @@ app.get('/api/entries', (req, res) => {
   res.json(parseEntries());
 });
 
+app.post('/api/trigger', async (req, res) => {
+  const { service } = req.body;
+  let targetUrl = '';
+  
+  if (service === 'frontend-service') {
+    targetUrl = 'http://frontend-service:3002/trigger';
+  } else if (service === 'analytics-service') {
+    targetUrl = 'http://analytics-service:3003/trigger';
+  } else if (service === 'rogue-service') {
+    targetUrl = 'http://rogue-service:3004/trigger';
+  } else {
+    return res.status(400).json({ error: 'Unknown service target' });
+  }
+
+  try {
+    const response = await fetch(targetUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    const data = await response.json();
+    res.status(response.status).json(data);
+  } catch (err) {
+    console.error(`Error triggering ${service}:`, err.message);
+    res.status(502).json({ error: `Could not reach ${service}. Is it running?`, details: err.message });
+  }
+});
+
 app.post('/api/log', (req, res) => {
   const { service, event, data } = req.body;
   const logEntry = {
