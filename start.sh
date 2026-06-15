@@ -27,17 +27,23 @@ docker compose up -d --build
 echo "Waiting for SPIRE Agent to start and attestation to complete..."
 sleep 5
 
-echo "Registering Node Server workload..."
+echo "Registering Billing Service workload..."
 docker compose exec spire-server /opt/spire/bin/spire-server entry create \
-    -spiffeID spiffe://example.org/ns/default/sa/node-server \
+    -spiffeID spiffe://example.org/ns/default/sa/billing-service \
     -parentID spiffe://example.org/my-agent \
     -selector unix:uid:1001
 
-echo "Registering Node Client workload..."
+echo "Registering Frontend Service workload..."
 docker compose exec spire-server /opt/spire/bin/spire-server entry create \
-    -spiffeID spiffe://example.org/ns/default/sa/node-client \
+    -spiffeID spiffe://example.org/ns/default/sa/frontend-service \
     -parentID spiffe://example.org/my-agent \
     -selector unix:uid:1002
+
+echo "Registering Analytics Service workload..."
+docker compose exec spire-server /opt/spire/bin/spire-server entry create \
+    -spiffeID spiffe://example.org/ns/default/sa/analytics-service \
+    -parentID spiffe://example.org/my-agent \
+    -selector unix:uid:1003
 
 echo "Saving entries list for dashboard..."
 docker compose exec spire-server /opt/spire/bin/spire-server entry show > ./shared/entries.txt

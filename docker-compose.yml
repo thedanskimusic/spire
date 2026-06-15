@@ -20,29 +20,53 @@ services:
     depends_on:
       - spire-server
 
-  node-server:
+  billing-service:
     build: .
     user: "1001"
     volumes:
-      - ./server.js:/app/server.js:ro
+      - ./billing-service.js:/app/billing-service.js:ro
       - spire-agent-socket:/run/spire/sockets:ro
     environment:
       - SPIFFE_ENDPOINT_SOCKET=unix:///run/spire/sockets/agent.sock
-    command: ["node", "server.js"]
+    command: ["node", "billing-service.js"]
     depends_on:
       - spire-agent
 
-  node-client:
+  frontend-service:
     build: .
     user: "1002"
     volumes:
-      - ./client.js:/app/client.js:ro
+      - ./frontend-service.js:/app/frontend-service.js:ro
       - spire-agent-socket:/run/spire/sockets:ro
     environment:
       - SPIFFE_ENDPOINT_SOCKET=unix:///run/spire/sockets/agent.sock
-    command: ["node", "client.js"]
+    command: ["node", "frontend-service.js"]
     depends_on:
-      - node-server
+      - billing-service
+
+  analytics-service:
+    build: .
+    user: "1003"
+    volumes:
+      - ./analytics-service.js:/app/analytics-service.js:ro
+      - spire-agent-socket:/run/spire/sockets:ro
+    environment:
+      - SPIFFE_ENDPOINT_SOCKET=unix:///run/spire/sockets/agent.sock
+    command: ["node", "analytics-service.js"]
+    depends_on:
+      - billing-service
+
+  rogue-service:
+    build: .
+    user: "1004"
+    volumes:
+      - ./rogue-service.js:/app/rogue-service.js:ro
+      - spire-agent-socket:/run/spire/sockets:ro
+    environment:
+      - SPIFFE_ENDPOINT_SOCKET=unix:///run/spire/sockets/agent.sock
+    command: ["node", "rogue-service.js"]
+    depends_on:
+      - billing-service
 
   node-dashboard:
     build: .

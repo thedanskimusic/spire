@@ -7,7 +7,7 @@ async function logToDashboard(event, data = {}) {
     await fetch('http://node-dashboard:3000/api/log', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ service: 'node-server', event, data })
+      body: JSON.stringify({ service: 'billing-service', event, data })
     });
   } catch (err) {
     // Ignore dashboard connectivity issues
@@ -33,7 +33,6 @@ async function getWorkloadClient() {
 
 async function startServer() {
   const client = await getWorkloadClient();
-
   let server;
 
   console.log("Fetching X.509 SVID context from SPIRE...");
@@ -51,7 +50,7 @@ async function startServer() {
       }
       
       const spiffeId = svid.spiffeId.toString();
-      console.log(`Server SPIFFE ID: ${spiffeId}`);
+      console.log(`Billing Service SPIFFE ID: ${spiffeId}`);
       await logToDashboard("Identity Update", { spiffeId });
 
       // Parse the DER certificates and keys using Node.js crypto module
@@ -75,31 +74,57 @@ async function startServer() {
       if (!server) {
         server = tls.createServer(options, (socket) => {
           const peerCert = socket.getPeerCertificate();
-          // Read the client's SPIFFE ID hidden inside the cert's SAN
+          
+          // Read the client's SPIFFE ID from SAN
           const clientSpiffeId = peerCert.subjectaltname
             ?.split(',')
             .find(s => s.trim().startsWith('URI:spiffe://'))
             ?.trim()
             ?.substring(4); // Remove 'URI:' prefix
-          
-          console.log(`[Server] Secure connection received from client: ${clientSpiffeId}`);
-          logToDashboard("mTLS Connection Received", { clientSpiffeId });
-          socket.write(`Hello Client! Your SPIFFE identity (${clientSpiffeId}) is verified by SPIRE.\n`);
+
+          console.log(`[Billing Service] Connection received from client SPIFFE ID: ${clientSpiffeId}`);
+
+          const authorizedSpiffeId = 'spiffe://example.org/ns/default/sa/frontend-service';
+
+          if (clientSpiffeId === authorizedSpiffeId) {
+            console.log(`[Billing Service] SUCCESS: Authorization granted to ${clientSpiffeId}`);
+            logToDashboard("mTLS Connection Authorized", { clientSpiffeId });
+            
+            const transactionData = {
+              status: "success",
+              message: "Billing records retrieved successfully.",
+              data: {
+                transactionId: "TX-" + Math.floor(100000 + Math.random() * 900000),
+                amount: (100 + Math.random() * 900).toFixed(2),
+                currency: "USD",
+                securedBy: "SPIFFE/SPIRE mTLS"
+              }
+            };
+            socket.write(JSON.stringify(transactionData) + '\n');
+          } else {
+            console.warn(`[Billing Service] WARNING: Authorization denied for client SPIFFE ID: ${clientSpiffeId}`);
+            logToDashboard("mTLS Connection Denied", { clientSpiffeId, reason: "Unauthorized SPIFFE ID" });
+            
+            const errResponse = {
+              status: "denied",
+              message: `403 Forbidden: Access Denied. SPIFFE ID '${clientSpiffeId}' is not authorized to access Billing Service.`
+            };
+            socket.write(JSON.stringify(errResponse) + '\n');
+          }
           socket.end();
         });
 
         server.listen(4433, '0.0.0.0', () => {
-          console.log('[Server] Listening on port 4433 using SPIFFE mTLS...');
+          console.log('[Billing Service] Listening on port 4433 using SPIFFE mTLS...');
         });
       } else {
-        console.log("[Server] Updating TLS context with rotated SVID certificates...");
+        console.log("[Billing Service] Updating TLS context with rotated SVID certificates...");
         server.setSecureContext(tls.createSecureContext(options));
       }
     }
   } catch (err) {
     console.error("SPIRE Workload API stream error:", err.message);
     await logToDashboard("SPIRE Workload Stream Error", { error: err.message });
-    // Restart the server start sequence if the stream breaks
     setTimeout(startServer, 5000);
   }
 }
