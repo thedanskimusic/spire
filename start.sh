@@ -12,7 +12,14 @@ echo "Starting SPIRE Server..."
 docker compose up -d --build spire-server
 
 echo "Waiting for SPIRE Server to initialize..."
-sleep 5
+for i in {1..15}; do
+  if docker compose exec spire-server /opt/spire/bin/spire-server healthcheck 2>&1 | grep -q "healthy"; then
+    echo "SPIRE Server is healthy!"
+    break
+  fi
+  echo "Waiting for SPIRE Server socket/healthcheck (attempt $i/15)..."
+  sleep 2
+done
 
 echo "Generating Join Token for SPIRE Agent..."
 export AGENT_TOKEN=$(docker compose exec spire-server /opt/spire/bin/spire-server token generate -spiffeID spiffe://example.org/my-agent | awk '{print $2}')

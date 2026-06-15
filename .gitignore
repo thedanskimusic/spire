@@ -1,3 +1,4 @@
 # Local environment files
 .env
 shared/
+node_modules/
