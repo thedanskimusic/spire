@@ -6,9 +6,9 @@ services:
     volumes:
       - ./spire-server.conf:/run/spire/config/spire-server.conf:ro
       - spire-data:/run/spire/data
-    command: ["-config", "/run/spire/config/spire-server.conf"]
+    command: ['-config', '/run/spire/config/spire-server.conf']
     ports:
-      - "8081:8081"
+      - '8081:8081'
 
   spire-agent:
     image: ghcr.io/spiffe/spire-agent:1.8.0
@@ -16,67 +16,67 @@ services:
     volumes:
       - ./spire-agent.conf:/run/spire/config/spire-agent.conf:ro
       - spire-agent-socket:/run/spire/sockets
-    command: ["-config", "/run/spire/config/spire-agent.conf", "-joinToken", "${AGENT_TOKEN:-}"]
+    command: ['-config', '/run/spire/config/spire-agent.conf', '-joinToken', '${AGENT_TOKEN:-}']
     depends_on:
       - spire-server
 
   billing-service:
     build: .
-    user: "1001"
+    user: '1001'
     volumes:
-      - ./billing-service.js:/app/billing-service.js:ro
+      - ./billing-service.ts:/app/billing-service.ts:ro
       - spire-agent-socket:/run/spire/sockets:ro
     environment:
       - SPIFFE_ENDPOINT_SOCKET=unix:///run/spire/sockets/agent.sock
-    command: ["node", "billing-service.js"]
+    command: ['sh', '-c', 'npx tsc billing-service.ts --target es2022 --module NodeNext --moduleResolution NodeNext --esModuleInterop && node billing-service.js']
     depends_on:
       - spire-agent
 
   frontend-service:
     build: .
-    user: "1002"
+    user: '1002'
     volumes:
-      - ./frontend-service.js:/app/frontend-service.js:ro
+      - ./frontend-service.ts:/app/frontend-service.ts:ro
       - spire-agent-socket:/run/spire/sockets:ro
     environment:
       - SPIFFE_ENDPOINT_SOCKET=unix:///run/spire/sockets/agent.sock
-    command: ["node", "frontend-service.js"]
+    command: ['sh', '-c', 'npx tsc frontend-service.ts --target es2022 --module NodeNext --moduleResolution NodeNext --esModuleInterop && node frontend-service.js']
     depends_on:
       - billing-service
 
   analytics-service:
     build: .
-    user: "1003"
+    user: '1003'
     volumes:
-      - ./analytics-service.js:/app/analytics-service.js:ro
+      - ./analytics-service.ts:/app/analytics-service.ts:ro
       - spire-agent-socket:/run/spire/sockets:ro
     environment:
       - SPIFFE_ENDPOINT_SOCKET=unix:///run/spire/sockets/agent.sock
-    command: ["node", "analytics-service.js"]
+    command: ['sh', '-c', 'npx tsc analytics-service.ts --target es2022 --module NodeNext --moduleResolution NodeNext --esModuleInterop && node analytics-service.js']
     depends_on:
       - billing-service
 
   rogue-service:
     build: .
-    user: "1004"
+    user: '1004'
     volumes:
-      - ./rogue-service.js:/app/rogue-service.js:ro
+      - ./rogue-service.ts:/app/rogue-service.ts:ro
       - spire-agent-socket:/run/spire/sockets:ro
     environment:
       - SPIFFE_ENDPOINT_SOCKET=unix:///run/spire/sockets/agent.sock
-    command: ["node", "rogue-service.js"]
+    command: ['sh', '-c', 'npx tsc rogue-service.ts --target es2022 --module NodeNext --moduleResolution NodeNext --esModuleInterop && node rogue-service.js']
     depends_on:
       - billing-service
 
   node-dashboard:
     build: .
     ports:
-      - "3001:3000"
+      - '3001:3000'
     volumes:
-      - ./dashboard.js:/app/dashboard.js:ro
+      - ./dashboard.ts:/app/dashboard.ts:ro
       - ./index.html:/app/index.html:ro
       - ./shared:/app/shared:ro
-    command: ["node", "dashboard.js"]
+    command: ['sh', '-c', 'npx tsc dashboard.ts --target es2022 --module NodeNext --moduleResolution NodeNext --esModuleInterop && node dashboard.js']
     depends_on:
       - spire-server
 
