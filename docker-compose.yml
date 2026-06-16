@@ -28,7 +28,7 @@ services:
       - spire-agent-socket:/run/spire/sockets:ro
     environment:
       - SPIFFE_ENDPOINT_SOCKET=unix:///run/spire/sockets/agent.sock
-    command: ['npx', 'tsx', 'billing-service.ts']
+    command: ['sh', '-c', 'npx tsc billing-service.ts --target es2022 --module NodeNext --moduleResolution NodeNext --esModuleInterop && node billing-service.js']
     depends_on:
       - spire-agent
 
@@ -40,7 +40,7 @@ services:
       - spire-agent-socket:/run/spire/sockets:ro
     environment:
       - SPIFFE_ENDPOINT_SOCKET=unix:///run/spire/sockets/agent.sock
-    command: ['npx', 'tsx', 'frontend-service.ts']
+    command: ['sh', '-c', 'npx tsc frontend-service.ts --target es2022 --module NodeNext --moduleResolution NodeNext --esModuleInterop && node frontend-service.js']
     depends_on:
       - billing-service
 
@@ -52,7 +52,7 @@ services:
       - spire-agent-socket:/run/spire/sockets:ro
     environment:
       - SPIFFE_ENDPOINT_SOCKET=unix:///run/spire/sockets/agent.sock
-    command: ['npx', 'tsx', 'analytics-service.ts']
+    command: ['sh', '-c', 'npx tsc analytics-service.ts --target es2022 --module NodeNext --moduleResolution NodeNext --esModuleInterop && node analytics-service.js']
     depends_on:
       - billing-service
 
@@ -64,7 +64,7 @@ services:
       - spire-agent-socket:/run/spire/sockets:ro
     environment:
       - SPIFFE_ENDPOINT_SOCKET=unix:///run/spire/sockets/agent.sock
-    command: ['npx', 'tsx', 'rogue-service.ts']
+    command: ['sh', '-c', 'npx tsc rogue-service.ts --target es2022 --module NodeNext --moduleResolution NodeNext --esModuleInterop && node rogue-service.js']
     depends_on:
       - billing-service
 
@@ -76,7 +76,7 @@ services:
       - ./dashboard.ts:/app/dashboard.ts:ro
       - ./index.html:/app/index.html:ro
       - ./shared:/app/shared:ro
-    command: ['npx', 'tsx', 'dashboard.ts']
+    command: ['sh', '-c', 'npx tsc dashboard.ts --target es2022 --module NodeNext --moduleResolution NodeNext --esModuleInterop && node dashboard.js']
     depends_on:
       - spire-server
 
